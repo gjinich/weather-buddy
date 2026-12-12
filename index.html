@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Weather Buddy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1F2A44; --muted: #4A5470; --quiet: #5B6478;
+    --bg: #EAF6FF; --card: #FFFFFF; --soft: #F3F7FC; --line: #C9D8EC;
+    --pink: #F25C9A; --blue: #3E6FD8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body { font-family: 'Fredoka', system-ui, -apple-system, sans-serif; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+  button, input { font-family: inherit; color: inherit; }
+  button { cursor: pointer; }
+  #app { max-width: 430px; margin: 0 auto; min-height: 100vh; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border-radius: 26px; }
+  .strip { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--quiet); background: none; border: none; padding: 6px; min-height: 32px; width: 100%; }
+  .tabs { display: flex; gap: 8px; }
+  .tab { flex: 1; min-height: 46px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 600; background: #fff; border: 2px solid var(--line); }
+  .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+  .feel { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .feel-top { display: flex; align-items: center; gap: 14px; }
+  .headline { font-size: 23px; font-weight: 700; line-height: 1.12; }
+  .sub { font-size: 14px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+  .scale { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+  .seg { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .seg-bar { height: 10px; width: 100%; border-radius: 5px; }
+  .seg:first-child .seg-bar { border-radius: 5px 2px 2px 5px; }
+  .seg-label { font-size: 11px; color: var(--quiet); text-align: center; line-height: 1.1; }
+  .seg-mark { height: 18px; font-size: 11px; font-weight: 600; display: flex; gap: 2px; }
+  .mark { background: var(--ink); color: #fff; border-radius: 999px; padding: 1px 6px; }
+  .buddy { padding: 12px 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .buddy-row { display: flex; align-items: center; gap: 12px; }
+  .figure { width: 200px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+  .part { border: none; background: none; padding: 0; display: block; line-height: 0; border-radius: 12px; }
+  .part:active { transform: scale(0.97); }
+  .chips { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .chip { border: none; background: var(--soft); border-radius: 16px; padding: 8px 10px; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left; }
+  .chip small { display: block; font-size: 12px; color: var(--quiet); }
+  .chip b { display: block; font-size: 15px; font-weight: 600; line-height: 1.15; }
+  .chip .count { font-size: 11px; color: var(--quiet); }
+  .hint { text-align: center; font-size: 13px; color: var(--muted); }
+  .day { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .slot { border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 3px; }
+  .slot .when { font-size: 12px; color: #3A4A6B; display: flex; justify-content: space-between; align-items: center; }
+  .slot .what { font-size: 15px; font-weight: 700; line-height: 1.15; }
+  .slot .tip { font-size: 13px; line-height: 1.2; }
+  h1 { margin: 0; font-size: 26px; line-height: 1.1; }
+  .progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .progress div { height: 8px; border-radius: 4px; background: var(--line); }
+  .progress div.on { background: var(--pink); }
+  .preview { padding: 12px 0 8px; display: flex; flex-direction: column; align-items: center; position: relative; }
+  .panel { padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .q { font-size: 18px; font-weight: 600; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; justify-items: center; }
+  .grid6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; justify-items: center; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .sw { border-radius: 50%; border: 2px solid rgba(31,42,68,0.15); padding: 0; }
+  .sw.on { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); }
+  .pill { min-height: 44px; border-radius: 14px; font-size: 16px; font-weight: 600; background: var(--soft); border: 2px solid var(--soft); }
+  .pill.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .toggle { min-height: 96px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--soft); border: 2px solid var(--line); }
+  .toggle.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .toggle b { font-size: 18px; }
+  .nameinput { width: 100%; min-height: 56px; border-radius: 16px; border: 2px solid var(--line); padding: 0 16px; font-size: 22px; background: var(--soft); }
+  .nameinput:focus { outline: 3px solid var(--blue); outline-offset: 1px; }
+  .nav { display: flex; gap: 10px; }
+  .btn { min-height: 52px; border-radius: 999px; font-size: 17px; font-weight: 600; border: 2px solid var(--line); background: #fff; flex: 1; }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); flex: 2; font-size: 18px; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .done-title { font-size: 40px; font-weight: 700; color: var(--pink); text-align: center; line-height: 1.05; padding-top: 18px; }
+  .center { text-align: center; }
+  .grown { display: flex; flex-direction: column; gap: 12px; }
+  .grown h2 { margin: 0; font-size: 18px; }
+  .grown .card { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+  .facts dt { color: var(--quiet); } .facts dd { margin: 0; font-weight: 500; }
+  .hours { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .hour { flex: 0 0 auto; background: var(--soft); border-radius: 12px; padding: 6px 8px; text-align: center; font-size: 12px; color: var(--quiet); min-width: 46px; }
+  .hour b { display: block; font-size: 15px; color: var(--ink); }
+  .note { font-size: 13px; color: var(--muted); line-height: 1.35; background: #FFF6D6; border-radius: 12px; padding: 10px 12px; }
+  .kidrow { display: flex; align-items: center; gap: 10px; }
+  .kidrow .name { font-size: 18px; font-weight: 600; flex: 1; }
+  .small-btn { min-height: 40px; border-radius: 999px; border: 2px solid var(--line); background: #fff; padding: 0 14px; font-size: 14px; font-weight: 600; }
+  .small-btn.danger { border-color: #E9A3A3; color: #A12B2B; }
+  .hidechips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hchip { min-height: 36px; border-radius: 999px; border: 2px solid var(--line); background: #fff; padding: 0 12px; font-size: 13px; }
+  .hchip.off { background: #FDE6E6; border-color: #E9A3A3; color: #A12B2B; text-decoration: line-through; }
+  .label { font-size: 13px; color: var(--quiet); }
+  button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+
+<script>
+/* ============================================================
+   WEATHER DATA
+   SAMPLE mirrors an Open-Meteo /v1/forecast response requested with
+   temperature_unit=fahrenheit, wind_speed_unit=mph, timezone=auto,
+   past_days=1, forecast_days=1 (so daily/hourly hold yesterday + today).
+   Values come from the San Francisco screenshot: Sat Dec 12, now 44°,
+   sunny, high 58 / low 43, wind 2 mph, 1% rain, "about the same as yesterday".
+   To go live: set USE_SAMPLE = false.
+   ============================================================ */
+const USE_SAMPLE = false;
+let SOURCE = { kind: 'sample', at: null, error: null };
+const LOCATION = { name: 'San Francisco, CA', latitude: 37.7749, longitude: -122.4194 };
+
+function hoursFor(date, temps, code, precip) {
+  return temps.map((t, h) => ({ time: date + 'T' + String(h).padStart(2, '0') + ':00', t: t, code: code, p: precip }));
+}
+const SAMPLE = (function () {
+  const y = hoursFor('2026-12-11', [48,47,47,46,46,45,44,44,45,47,50,53,55,56,57,56,54,52,50,49,49,48,48,47], 0, 2);
+  const t = hoursFor('2026-12-12', [47,46,46,45,45,44,44,43,44,46,49,52,55,57,58,57,55,52,50,49,48,48,47,47], 0, 1);
+  const all = y.concat(t);
+  return {
+    latitude: 37.7749, longitude: -122.4194, timezone: 'America/Los_Angeles',
+    current: { time: '2026-12-12T08:45', temperature_2m: 44, apparent_temperature: 44, weather_code: 0, wind_speed_10m: 2 },
+    hourly: {
+      time: all.map(x => x.time),
+      temperature_2m: all.map(x => x.t),
+      weather_code: all.map(x => x.code),
+      precipitation_probability: all.map(x => x.p)
+    },
+    daily: {
+      time: ['2026-12-11', '2026-12-12'],
+      temperature_2m_max: [57, 58],
+      temperature_2m_min: [43, 43],
+      weather_code: [0, 0],
+      precipitation_probability_max: [2, 1]
+    }
+  };
+})();
+
+async function getWeather(loc) {
+  if (USE_SAMPLE) { SOURCE = { kind: 'sample', at: null, error: null }; return SAMPLE; }
+  try {
+    const live = await fetchLive(loc);
+    SOURCE = { kind: 'live', at: new Date(), error: null };
+    return live;
+  } catch (err) {
+    SOURCE = { kind: 'fallback', at: null, error: err.message || String(err) };
+    return SAMPLE;
+  }
+}
+async function fetchLive(loc) {
+  const url = 'https://api.open-meteo.com/v1/forecast'
+    + '?latitude=' + loc.latitude + '&longitude=' + loc.longitude
+    + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m'
+    + '&hourly=temperature_2m,weather_code,precipitation_probability'
+    + '&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max'
+    + '&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&past_days=1&forecast_days=1';
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Weather request failed: ' + res.status);
+  return res.json();
+}
+
+/* Turn the raw response into what the kid screens need. */
+const SCHOOL_START = 7, SCHOOL_END = 15;
+function summarize(raw) {
+  const days = raw.daily.time;
+  const today = days[days.length - 1];
+  const yi = days.length - 2;
+  const at = (h) => {
+    const i = raw.hourly.time.indexOf(today + 'T' + String(h).padStart(2, '0') + ':00');
+    return { t: Math.round(raw.hourly.temperature_2m[i]), code: raw.hourly.weather_code[i], p: raw.hourly.precipitation_probability[i] };
+  };
+  const school = [];
+  for (let h = SCHOOL_START; h <= SCHOOL_END; h++) school.push(at(h));
+  const temps = school.map(s => s.t), codes = school.map(s => s.code);
+  const hi = Math.round(raw.daily.temperature_2m_max[days.length - 1]);
+  const lo = Math.round(raw.daily.temperature_2m_min[days.length - 1]);
+  const yHi = yi >= 0 ? Math.round(raw.daily.temperature_2m_max[yi]) : null;
+  const hours = [];
+  for (let h = 6; h <= 21; h++) hours.push(Object.assign({ h: h }, at(h)));
+  return {
+    date: today,
+    now: Math.round(raw.current.temperature_2m),
+    nowCode: raw.current.weather_code,
+    wind: Math.round(raw.current.wind_speed_10m),
+    hi: hi, lo: lo, yHi: yHi,
+    yLo: yi >= 0 ? Math.round(raw.daily.temperature_2m_min[yi]) : null,
+    rainChance: raw.daily.precipitation_probability_max[days.length - 1],
+    tCold: Math.min.apply(null, temps),
+    tWarm: Math.max.apply(null, temps),
+    sunny: codes.every(c => c <= 1),
+    rainy: school.some(s => s.p >= 40 || isRain(s.code)),
+    snowy: codes.some(isSnow),
+    mainCode: worstCode(codes),
+    slots: [
+      Object.assign({ label: 'Morning', h: 8 }, at(8)),
+      Object.assign({ label: 'Lunch', h: 12 }, at(12)),
+      Object.assign({ label: 'After school', h: 15 }, at(15))
+    ],
+    hours: hours
+  };
+}
+function isRain(c) { return (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95; }
+function isSnow(c) { return (c >= 71 && c <= 77) || c === 85 || c === 86; }
+function worstCode(codes) {
+  if (codes.some(isSnow)) return 71;
+  if (codes.some(isRain)) return 61;
+  if (codes.some(c => c === 45 || c === 48)) return 45;
+  if (codes.some(c => c >= 2)) return 2;
+  return 0;
+}
+
+/* ============================================================
+   KID-FRIENDLY TEMPERATURE SCALE
+   ============================================================ */
+const FEELS = [
+  { max: 32,  word: 'Freezer cold',    short: 'Freezer',    color: '#A9C8FF', tint: '#DDE9FF' },
+  { max: 50,  word: 'Fridge cold',     short: 'Fridge',     color: '#B9DAF7', tint: '#DDEBFF' },
+  { max: 62,  word: 'Sweater weather', short: 'Sweater',    color: '#BFE8D4', tint: '#E1F5EA' },
+  { max: 74,  word: 'Just right',      short: 'Just right', color: '#FFE08A', tint: '#FFF1C7' },
+  { max: 85,  word: 'Warm and toasty', short: 'Warm',       color: '#FFC79A', tint: '#FFE3D3' },
+  { max: 999, word: 'Beach hot',       short: 'Beach',      color: '#FFA8A8', tint: '#FFD9D9' }
+];
+function feelIndex(t) { return FEELS.findIndex(f => t <= f.max); }
+function feel(t) { return FEELS[feelIndex(t)]; }
+
+function skyPhrase(s) {
+  if (s.snowy) return 'Snow today!';
+  if (s.rainy) return 'Rain today. Stay dry!';
+  if (s.sunny) return 'Sunny all day.';
+  if (s.mainCode === 45) return 'Foggy today.';
+  return 'Some clouds today.';
+}
+function compareYesterday(s) {
+  if (s.yHi == null) return '';
+  const d = s.hi - s.yHi;
+  if (Math.abs(d) <= 2) return 'About the same as yesterday.';
+  if (d > 6) return 'Way warmer than yesterday!';
+  if (d > 0) return 'A little warmer than yesterday.';
+  if (d < -6) return 'Way colder than yesterday!';
+  return 'A little colder than yesterday.';
+}
+
+/* ============================================================
+   CLOTHES. Each option says when it's warm/cool enough.
+   w = weather summary. Lists are in "best first" order.
+   ============================================================ */
+const HEAD = [
+  { id: 'beanie',     name: 'Beanie',     ok: w => w.tCold <= 48 },
+  { id: 'sunglasses', name: 'Sunglasses', ok: w => w.sunny },
+  { id: 'sunhat',     name: 'Sun hat',    ok: w => w.sunny && w.tWarm >= 62 },
+  { id: 'hood',       name: 'Rain hood',  ok: w => w.rainy },
+  { id: 'nohead',     name: 'Nothing',    ok: w => true }
+];
+const LAYER = [
+  { id: 'raincoat', name: 'Raincoat',       short: 'Raincoat', color: '#FFC94A', style: 'raincoat', offAt: 99, ok: w => w.rainy && w.tCold >= 40 },
+  { id: 'coat',     name: 'Winter coat',    short: 'Coat',     color: '#3E6FD8', style: 'coat',     offAt: 60, ok: w => w.tCold <= 38 },
+  { id: 'fleece',   name: 'Fleece',         short: 'Fleece',   color: '#2BB3A3', style: 'fleece',   offAt: 55, ok: w => w.tCold >= 38 && w.tCold <= 62 },
+  { id: 'sweater',  name: 'Thick sweater',  short: 'Sweater',  color: '#8E7CF0', style: 'sweater',  offAt: 55, ok: w => w.tCold >= 40 && w.tCold <= 62 },
+  { id: 'puffy',    name: 'Puffy jacket',   short: 'Jacket',   color: '#FF8A5B', style: 'puffy',    offAt: 55, ok: w => w.tCold <= 50 },
+  { id: 'hoodie',   name: 'Hoodie',         short: 'Hoodie',   color: '#5BC26A', style: 'hoodie',   offAt: 65, ok: w => w.tCold >= 50 && w.tCold <= 68 },
+  { id: 'light',    name: 'Light jacket',   short: 'Jacket',   color: '#6B7A99', style: 'light',    offAt: 66, ok: w => w.tCold >= 55 && w.tCold <= 70 },
+  { id: 'nolayer',  name: 'Just a T-shirt', short: '',         color: null,      style: 'none',     offAt: 0,  ok: w => w.tCold >= 66 }
+];
+const BOTTOM = [
+  { id: 'snowpants',  name: 'Snow pants',        kind: 'pants',  color: '#1F2A44', ok: w => w.tCold <= 30 },
+  { id: 'pants',      name: 'Pants',             kind: 'pants',  color: '#3E6FD8', ok: w => w.tWarm <= 85 },
+  { id: 'skirtleg',   name: 'Skirt + leggings',  kind: 'skirt',  color: '#F25C9A', legs: '#3B3F6B', ok: w => w.tCold >= 35 && w.tWarm <= 78 },
+  { id: 'dress',      name: 'Dress + tights',    kind: 'dress',  color: null,      legs: '#5B4B8A', ok: w => w.tCold >= 35 && w.tWarm <= 75 },
+  { id: 'shortsleg',  name: 'Shorts + leggings', kind: 'shorts', color: '#F2A23C', legs: '#3B3F6B', ok: w => w.tCold >= 42 && w.tWarm <= 75 },
+  { id: 'shorts',     name: 'Shorts',            kind: 'shorts', color: '#F2A23C', legs: 'skin',    ok: w => w.tCold >= 62 || w.tWarm >= 82 },
+  { id: 'skirt',      name: 'Skirt',             kind: 'skirt',  color: '#F25C9A', legs: 'skin',    ok: w => w.tCold >= 62 || w.tWarm >= 82 }
+];
+const SHOES = [
+  { id: 'rainboots', name: 'Rain boots', color: '#FFC94A', ok: w => w.rainy || w.snowy },
+  { id: 'sneakers',  name: 'Sneakers',   color: '#FFFFFF', ok: w => !w.snowy },
+  { id: 'boots',     name: 'Boots',      color: '#8A5A3C', ok: w => w.tCold <= 55 },
+  { id: 'sandals',   name: 'Sandals',    color: '#C98B3E', ok: w => w.tCold >= 70 && !w.rainy }
+];
+const SLOTS = [
+  { key: 'head',   label: 'Head',       list: HEAD },
+  { key: 'layer',  label: 'Warm layer', list: LAYER },
+  { key: 'bottom', label: 'Bottoms',    list: BOTTOM },
+  { key: 'shoes',  label: 'Shoes',      list: SHOES }
+];
+
+/* Options for one slot: weather-ready, minus what a grown-up hid.
+   Never leaves a slot empty: falls back to weather-ready, then everything. */
+function optionsFor(slot, kid, w) {
+  const ready = slot.list.filter(o => o.ok(w));
+  const allowed = ready.filter(o => kid.hidden.indexOf(o.id) === -1);
+  if (allowed.length) return allowed;
+  if (ready.length) return ready;
+  return slot.list.slice();
+}
+function outfitFor(kid, w) {
+  const out = {};
+  SLOTS.forEach(slot => {
+    const opts = optionsFor(slot, kid, w);
+    const fav = kid.picks[slot.key];
+    out[slot.key] = opts.find(o => o.id === fav) || opts[0];
+    out[slot.key + 'Opts'] = opts;
+  });
+  return out;
+}
+
+/* ============================================================
+   AVATAR DRAWING
+   ============================================================ */
+const SKIN = ['#FBE0CB', '#F2C6A0', '#E0AC80', '#C98E62', '#A86B45', '#8A5234', '#6B3D26', '#4A2A1A'];
+const HAIRSTYLES = ['Short', 'Long', 'Curly', 'Braids', 'Buns'];
+const HAIRC = [
+  { c: '#2A1A12', n: 'Black' }, { c: '#5A3A22', n: 'Brown' }, { c: '#8B5A2B', n: 'Light brown' },
+  { c: '#C98B3E', n: 'Dark blond' }, { c: '#E8C170', n: 'Blond' }, { c: '#B5402A', n: 'Red' }
+];
+const FAV = [
+  { c: '#F25C9A', n: 'Pink' }, { c: '#FF8A5B', n: 'Orange' }, { c: '#FFC94A', n: 'Yellow' }, { c: '#5BC26A', n: 'Green' },
+  { c: '#2BB3A3', n: 'Teal' }, { c: '#3E6FD8', n: 'Blue' }, { c: '#8E7CF0', n: 'Purple' }, { c: '#1F2A44', n: 'Navy' }
+];
+
+function headSVG(k, headId) {
+  const hc = HAIRC[k.hairColor].c, sk = SKIN[k.skin], fav = FAV[k.fav].c;
+  const covered = headId === 'beanie' || headId === 'sunhat' || headId === 'hood';
+  let back = '';
+  if (k.hair === 1) back = `<path d="M62 50 Q62 18 100 18 Q138 18 138 50 L144 100 L56 100 Z" fill="${hc}"/>`;
+  if (k.hair === 3) back = `<rect x="58" y="54" width="16" height="44" rx="8" fill="${hc}"/><rect x="126" y="54" width="16" height="44" rx="8" fill="${hc}"/><rect x="58" y="86" width="16" height="5" fill="${fav}"/><rect x="126" y="86" width="16" height="5" fill="${fav}"/>`;
+  if (k.hair === 4 && !covered) back = `<circle cx="68" cy="28" r="15" fill="${hc}"/><circle cx="132" cy="28" r="15" fill="${hc}"/>`;
+  if (k.hair === 2) back = `<g fill="${hc}"><circle cx="64" cy="44" r="15"/><circle cx="78" cy="26" r="15"/><circle cx="100" cy="19" r="15"/><circle cx="122" cy="26" r="15"/><circle cx="136" cy="44" r="15"/><circle cx="140" cy="64" r="13"/><circle cx="60" cy="64" r="13"/></g>`;
+  const cheeks = k.freckles
+    ? `<g fill="#8A5234" opacity="0.6"><circle cx="80" cy="71" r="1.6"/><circle cx="85" cy="74" r="1.6"/><circle cx="79" cy="76" r="1.6"/><circle cx="120" cy="71" r="1.6"/><circle cx="115" cy="74" r="1.6"/><circle cx="121" cy="76" r="1.6"/></g>`
+    : `<g fill="#FF9AA2" opacity="0.6"><circle cx="80" cy="74" r="5"/><circle cx="120" cy="74" r="5"/></g>`;
+  const specs = k.glasses ? `<g fill="none" stroke="#1F2A44" stroke-width="3"><circle cx="87" cy="62" r="10"/><circle cx="113" cy="62" r="10"/><line x1="97" y1="61" x2="103" y2="61"/></g>` : '';
+  let top = '';
+  if (headId === 'sunglasses') top = `<g><circle cx="87" cy="62" r="10" fill="#1F2A44" opacity="0.9"/><circle cx="113" cy="62" r="10" fill="#1F2A44" opacity="0.9"/><line x1="97" y1="61" x2="103" y2="61" stroke="#1F2A44" stroke-width="3"/><circle cx="83" cy="58" r="2.5" fill="#fff" opacity="0.7"/><circle cx="109" cy="58" r="2.5" fill="#fff" opacity="0.7"/></g>`;
+  if (headId === 'sunhat') top = `<g><path d="M72 30 Q74 4 100 4 Q126 4 128 30 Z" fill="#FFC94A"/><rect x="72" y="22" width="56" height="7" fill="${fav}"/><ellipse cx="100" cy="31" rx="62" ry="9" fill="#FFB020"/></g>`;
+  if (headId === 'beanie') top = `<g><path d="M62 50 Q62 14 100 14 Q138 14 138 50 Z" fill="${fav}"/><rect x="60" y="42" width="80" height="12" rx="6" fill="${fav}"/><rect x="60" y="42" width="80" height="12" rx="6" fill="#fff" opacity="0.3"/><circle cx="100" cy="13" r="10" fill="#fff"/></g>`;
+  if (headId === 'hood') top = `<path d="M58 70 Q56 14 100 14 Q144 14 142 70 L132 70 Q134 30 100 30 Q66 30 68 70 Z" fill="#FFC94A"/>`;
+  return `<svg width="200" height="100" viewBox="0 0 200 100" aria-hidden="true">${back}
+    <circle cx="100" cy="54" r="38" fill="${hc}"/><circle cx="100" cy="62" r="34" fill="${sk}"/>
+    <path d="M66 54 Q100 20 134 54 Q120 40 100 42 Q80 40 66 54 Z" fill="${hc}"/>
+    <circle cx="88" cy="62" r="3.5" fill="#1F2A44"/><circle cx="112" cy="62" r="3.5" fill="#1F2A44"/>
+    ${cheeks}${specs}
+    <path d="M90 79 Q100 88 110 79" stroke="#1F2A44" stroke-width="3" fill="none" stroke-linecap="round"/>${top}</svg>`;
+}
+
+function torsoSVG(k, L) {
+  const sk = SKIN[k.skin], fav = FAV[k.fav].c;
+  const star = `<path d="M100 58 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1 z" fill="#fff" opacity="0.9"/>`;
+  if (!L || L.style === 'none') {
+    return `<svg width="200" height="96" viewBox="0 0 200 96" aria-hidden="true">
+      <rect x="44" y="30" width="12" height="46" rx="6" fill="${sk}"/><rect x="144" y="30" width="12" height="46" rx="6" fill="${sk}"/>
+      <path d="M64 6 L40 34 L56 42 L72 28 Z" fill="${fav}"/><path d="M136 6 L160 34 L144 42 L128 28 Z" fill="${fav}"/>
+      <rect x="62" y="2" width="76" height="90" rx="16" fill="${fav}"/><path d="M86 2 Q100 16 114 2 Z" fill="${sk}"/>${star}</svg>`;
+  }
+  const c = L.color;
+  let d = '';
+  if (L.style === 'fleece') d = `<line x1="100" y1="12" x2="100" y2="90" stroke="#000" stroke-opacity="0.25" stroke-width="3"/><rect x="96" y="22" width="8" height="12" rx="3" fill="#fff"/>`;
+  if (L.style === 'puffy') d = `<g stroke="#000" stroke-opacity="0.18" stroke-width="3" stroke-linecap="round"><line x1="66" y1="30" x2="134" y2="30"/><line x1="66" y1="52" x2="134" y2="52"/><line x1="66" y1="74" x2="134" y2="74"/><line x1="100" y1="12" x2="100" y2="90"/></g>`;
+  if (L.style === 'sweater') d = `<rect x="62" y="80" width="76" height="12" rx="6" fill="#000" opacity="0.14"/><path d="M100 58 C88 48 90 36 100 42 C110 36 112 48 100 58 Z" fill="#fff"/>`;
+  if (L.style === 'hoodie') d = `<path d="M74 2 Q100 30 126 2" stroke="#000" stroke-opacity="0.22" stroke-width="6" fill="none"/><line x1="94" y1="16" x2="94" y2="36" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="106" y1="16" x2="106" y2="36" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="76" y="58" width="48" height="22" rx="8" fill="#000" opacity="0.12"/>`;
+  if (L.style === 'light') d = `<rect x="90" y="2" width="20" height="90" fill="${fav}"/><line x1="90" y1="2" x2="90" y2="92" stroke="#000" stroke-opacity="0.2" stroke-width="2"/><line x1="110" y1="2" x2="110" y2="92" stroke="#000" stroke-opacity="0.2" stroke-width="2"/>`;
+  if (L.style === 'coat') d = `<g fill="#fff"><circle cx="100" cy="28" r="4"/><circle cx="100" cy="48" r="4"/><circle cx="100" cy="68" r="4"/></g><rect x="62" y="2" width="76" height="12" rx="6" fill="#fff" opacity="0.85"/>`;
+  if (L.style === 'raincoat') d = `<g fill="#1F2A44" opacity="0.7"><circle cx="100" cy="30" r="3.5"/><circle cx="100" cy="50" r="3.5"/><circle cx="100" cy="70" r="3.5"/></g><path d="M74 2 Q100 26 126 2" stroke="#000" stroke-opacity="0.18" stroke-width="5" fill="none"/>`;
+  return `<svg width="200" height="96" viewBox="0 0 200 96" aria-hidden="true">
+    <path d="M64 8 L34 62 L50 70 L72 36 Z" fill="${c}"/><path d="M136 8 L166 62 L150 70 L128 36 Z" fill="${c}"/>
+    <circle cx="42" cy="72" r="8" fill="${sk}"/><circle cx="158" cy="72" r="8" fill="${sk}"/>
+    <rect x="62" y="2" width="76" height="90" rx="16" fill="${c}"/><path d="M86 2 Q100 16 114 2 Z" fill="${fav}"/>${d}</svg>`;
+}
+
+function legsSVG(k, B) {
+  const sk = SKIN[k.skin], fav = FAV[k.fav].c;
+  const col = B.color || fav;
+  const legs = B.legs === 'skin' ? sk : (B.legs || col);
+  let g = '';
+  if (B.kind === 'pants') g = `<rect x="68" y="0" width="64" height="18" fill="${col}"/><rect x="70" y="0" width="28" height="76" rx="6" fill="${col}"/><rect x="102" y="0" width="28" height="76" rx="6" fill="${col}"/>`;
+  if (B.kind === 'skirt') g = `<rect x="80" y="20" width="16" height="56" rx="6" fill="${legs}"/><rect x="104" y="20" width="16" height="56" rx="6" fill="${legs}"/><path d="M68 0 L132 0 L148 42 L52 42 Z" fill="${col}"/><g fill="#fff" opacity="0.8"><circle cx="80" cy="30" r="3"/><circle cx="100" cy="22" r="3"/><circle cx="120" cy="30" r="3"/></g>`;
+  if (B.kind === 'dress') g = `<rect x="80" y="20" width="16" height="56" rx="6" fill="${legs}"/><rect x="104" y="20" width="16" height="56" rx="6" fill="${legs}"/><path d="M66 0 L134 0 L152 50 L48 50 Z" fill="${col}"/><path d="M54 40 L146 40" stroke="#fff" stroke-width="4" opacity="0.7"/>`;
+  if (B.kind === 'shorts') g = `<rect x="76" y="20" width="18" height="56" rx="6" fill="${legs}"/><rect x="106" y="20" width="18" height="56" rx="6" fill="${legs}"/><rect x="68" y="0" width="64" height="16" fill="${col}"/><rect x="68" y="0" width="31" height="34" rx="5" fill="${col}"/><rect x="101" y="0" width="31" height="34" rx="5" fill="${col}"/>`;
+  return `<svg width="200" height="76" viewBox="0 0 200 76" aria-hidden="true">${g}</svg>`;
+}
+
+function feetSVG(k, S) {
+  const fav = FAV[k.fav].c, sk = SKIN[k.skin];
+  let g;
+  if (S.id === 'boots' || S.id === 'rainboots') g = `<rect x="64" y="0" width="36" height="26" rx="8" fill="${S.color}" stroke="#1F2A44" stroke-width="2"/><rect x="100" y="0" width="36" height="26" rx="8" fill="${S.color}" stroke="#1F2A44" stroke-width="2"/>`;
+  else if (S.id === 'sandals') g = `<rect x="64" y="6" width="34" height="18" rx="9" fill="${sk}"/><rect x="102" y="6" width="34" height="18" rx="9" fill="${sk}"/><g stroke="${S.color}" stroke-width="4" stroke-linecap="round"><line x1="68" y1="14" x2="94" y2="14"/><line x1="106" y1="14" x2="132" y2="14"/><line x1="64" y1="24" x2="98" y2="24"/><line x1="102" y1="24" x2="136" y2="24"/></g>`;
+  else g = `<rect x="62" y="4" width="38" height="20" rx="10" fill="#fff" stroke="#1F2A44" stroke-width="2"/><rect x="100" y="4" width="38" height="20" rx="10" fill="#fff" stroke="#1F2A44" stroke-width="2"/><line x1="70" y1="14" x2="88" y2="14" stroke="${fav}" stroke-width="3" stroke-linecap="round"/><line x1="112" y1="14" x2="130" y2="14" stroke="${fav}" stroke-width="3" stroke-linecap="round"/>`;
+  return `<svg width="200" height="28" viewBox="0 0 200 28" aria-hidden="true">${g}</svg>`;
+}
+
+function skyIcon(code, size) {
+  const s = size || 56;
+  const sun = `<circle cx="28" cy="28" r="12" fill="#FFC94A"/><g stroke="#FFB020" stroke-width="4" stroke-linecap="round"><line x1="28" y1="3" x2="28" y2="9"/><line x1="28" y1="47" x2="28" y2="53"/><line x1="3" y1="28" x2="9" y2="28"/><line x1="47" y1="28" x2="53" y2="28"/><line x1="10" y1="10" x2="14" y2="14"/><line x1="42" y1="42" x2="46" y2="46"/><line x1="46" y1="10" x2="42" y2="14"/><line x1="14" y1="42" x2="10" y2="46"/></g>`;
+  const cloud = `<path d="M14 40 a10 10 0 0 1 2-20 a13 13 0 0 1 25 2 a9 9 0 0 1 1 18 Z" fill="#fff" stroke="#9FB3CF" stroke-width="2.5"/>`;
+  let g = sun;
+  if (isSnow(code)) g = cloud + `<g fill="#7FA8E8"><circle cx="18" cy="49" r="3"/><circle cx="29" cy="52" r="3"/><circle cx="40" cy="49" r="3"/></g>`;
+  else if (isRain(code)) g = cloud + `<g stroke="#3E6FD8" stroke-width="3" stroke-linecap="round"><line x1="18" y1="46" x2="15" y2="53"/><line x1="29" y1="46" x2="26" y2="53"/><line x1="40" y1="46" x2="37" y2="53"/></g>`;
+  else if (code === 45 || code === 48) g = `<g stroke="#9FB3CF" stroke-width="4" stroke-linecap="round"><line x1="8" y1="20" x2="48" y2="20"/><line x1="4" y1="30" x2="44" y2="30"/><line x1="12" y1="40" x2="52" y2="40"/></g>`;
+  else if (code >= 2) g = `<g transform="translate(10 -6) scale(0.7)">${sun}</g>` + cloud;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 56 56" aria-hidden="true">${g}</svg>`;
+}
+
+const DEFAULT_LOOK = { head: 'nohead', layer: LAYER.find(l => l.id === 'nolayer'), bottom: { kind: 'pants', color: '#3B3F6B' }, shoes: SHOES.find(s => s.id === 'sneakers') };
+
+/* ============================================================
+   STATE + STORAGE
+   ============================================================ */
+const STORE_KEY = 'weatherBuddy.v1';
+let store = load();
+let ui = { screen: store.kids.length ? 'main' : 'builder', step: 0, draft: store.kids.length ? null : newKid(), editing: false, confirmRemove: null };
+let W = null;
+
+function newKid() {
+  return { id: 'k' + Date.now().toString(36), name: '', skin: 1, hair: 0, hairColor: 1, glasses: false, freckles: false, fav: 0, picks: {}, hidden: [] };
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && Array.isArray(s.kids)) return s;
+  } catch (e) {}
+  return { kids: [], active: null };
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
+function activeKid() { return store.kids.find(k => k.id === store.active) || store.kids[0]; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function fmtHour(h) { return (h % 12 || 12) + (h < 12 ? 'am' : 'pm'); }
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+const app = document.getElementById('app');
+function render() {
+  if (!W) { app.innerHTML = '<p class="center">Checking the sky…</p>'; return; }
+  if (ui.screen === 'builder') app.innerHTML = builderHTML();
+  else if (ui.screen === 'parent') app.innerHTML = parentHTML();
+  else app.innerHTML = mainHTML();
+  const input = app.querySelector('.nameinput');
+  if (input && !input.value) input.focus();
+}
+
+function stripHTML() {
+  return `<button class="strip" data-action="parent" aria-label="Grown-up details">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6478" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>
+    <span>${esc(LOCATION.name.replace(', CA', ''))} · Now ${W.now}° · High ${W.hi}° / Low ${W.lo}°</span>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6478" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  </button>`;
+}
+
+function mainHTML() {
+  const kid = activeKid();
+  const o = outfitFor(kid, W);
+  const am = W.slots[0].t;
+  const fi = feelIndex(am), fiPM = feelIndex(W.tWarm);
+  const headline = fi === fiPM ? `${FEELS[fi].word} all day!` : `${FEELS[fi].word} morning!`;
+
+  const tabs = store.kids.length > 1 ? `<div class="tabs" role="tablist">${store.kids.map(k =>
+    `<button class="tab ${k.id === kid.id ? 'on' : ''}" role="tab" aria-selected="${k.id === kid.id}" data-action="kid" data-id="${k.id}"><span class="dot" style="background:${FAV[k.fav].c}"></span>${esc(k.name)}</button>`).join('')}</div>` : '';
+
+  const scale = `<div class="scale" aria-label="How it feels today">${FEELS.map((f, i) => {
+    let marks = '';
+    if (i === fi && i === fiPM) marks = '<span class="mark">All day</span>';
+    else if (i === fi) marks = '<span class="mark">AM</span>';
+    else if (i === fiPM) marks = '<span class="mark">PM</span>';
+    return `<div class="seg"><div class="seg-mark">${marks}</div><div class="seg-bar" style="background:${f.color}"></div><div class="seg-label">${f.short}</div></div>`;
+  }).join('')}</div>`;
+
+  const L = o.layer.style === 'none' ? null : o.layer;
+  let lunchOff = false;
+  const tips = W.slots.map((s, i) => {
+    if (!L) return i === 0 ? 'T-shirt time!' : 'Stay cool';
+    if (i === 0) return `${L.short} on`;
+    if (i === 1) { lunchOff = s.t >= L.offAt; return lunchOff ? `${L.short} off` : `Keep ${L.short.toLowerCase()} on`; }
+    if (s.t >= L.offAt) return lunchOff ? `Bring ${L.short.toLowerCase()} home` : `${L.short} off`;
+    return lunchOff ? `${L.short} back on` : `Keep ${L.short.toLowerCase()} on`;
+  });
+  const day = `<div class="day">${W.slots.map((s, i) => {
+    const f = feel(s.t);
+    return `<div class="slot" style="background:${f.tint}">
+      <div class="when"><span>${s.label}</span>${skyIcon(s.code, 20)}</div>
+      <div class="what">${f.word}</div>
+      <div class="tip">${tips[i]}${(s.p >= 40 || isRain(s.code)) ? ' · Rain!' : ''}</div></div>`;
+  }).join('')}</div>`;
+
+  const parts = [
+    { slot: 'head', html: headSVG(kid, o.head.id) },
+    { slot: 'layer', html: torsoSVG(kid, o.layer) },
+    { slot: 'bottom', html: legsSVG(kid, o.bottom) },
+    { slot: 'shoes', html: feetSVG(kid, o.shoes) }
+  ];
+  const figure = parts.map(p => `<button class="part" data-action="cycle" data-slot="${p.slot}" aria-label="Change ${p.slot}">${p.html}</button>`).join('');
+  const chips = SLOTS.map(slot => {
+    const cur = o[slot.key], opts = o[slot.key + 'Opts'];
+    const n = opts.length;
+    return `<button class="chip" data-action="cycle" data-slot="${slot.key}" ${n < 2 ? 'aria-disabled="true"' : ''}>
+      <span><small>${slot.label}</small><b>${esc(cur.name)}</b>${n > 1 ? `<span class="count">${opts.indexOf(cur) + 1} of ${n}</span>` : ''}</span>
+      ${n > 1 ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3E6FD8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>` : ''}
+    </button>`;
+  }).join('');
+
+  return `${stripHTML()}${tabs}
+    <section class="card feel">
+      <div class="feel-top">${skyIcon(W.mainCode, 56)}
+        <div><div class="headline">${headline}</div><div class="sub">${skyPhrase(W)} ${compareYesterday(W)}</div></div>
+      </div>${scale}
+    </section>
+    <section class="card buddy">
+      <div class="buddy-row"><div class="figure">${figure}</div><div class="chips">${chips}</div></div>
+      <div class="hint">Tap your clothes to switch! Every choice is weather-ready.</div>
+    </section>
+    ${day}`;
+}
+
+const STEP_TITLES = ['Name', 'Skin', 'Hair', 'Face', 'Favorite color'];
+function builderHTML() {
+  const k = ui.draft, step = ui.step;
+  const look = DEFAULT_LOOK;
+  const preview = `<section class="card preview">
+    ${step === 5 ? confetti() : ''}
+    <div style="position:relative;line-height:0;display:flex;flex-direction:column;align-items:center">${headSVG(k, look.head)}${torsoSVG(k, look.layer)}${legsSVG(k, look.bottom)}${feetSVG(k, look.shoes)}</div>
+  </section>`;
+  if (step === 5) {
+    return `<div class="done-title">That's me!</div>
+      <p class="center sub" style="font-size:16px;margin:0">Looking great, ${esc(k.name)}. Your buddy is ready.</p>
+      ${preview}
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:auto">
+        <button class="btn primary" data-action="finish">See today's weather</button>
+        <button class="btn" data-action="restart">Change something</button>
+      </div>`;
+  }
+  const sw = (cls, color, on, size, action, val, label) =>
+    `<button class="sw ${on ? 'on' : ''}" style="width:${size}px;height:${size}px;background:${color}" data-action="${action}" data-val="${val}" aria-label="${label}" aria-pressed="${on}"></button>`;
+  let body = '';
+  if (step === 0) body = `<label class="q" for="kidname">${ui.editing ? 'Name' : "What's your name?"}</label>
+      <input id="kidname" class="nameinput" maxlength="16" autocomplete="off" value="${esc(k.name)}" placeholder="Type a name">`;
+  if (step === 1) body = `<div class="q">Pick your skin color</div><div class="grid4">${SKIN.map((c, i) => sw('', c, k.skin === i, 56, 'skin', i, 'Skin color ' + (i + 1))).join('')}</div>`;
+  if (step === 2) body = `<div class="q">Pick your hair</div>
+      <div class="grid3">${HAIRSTYLES.map((h, i) => `<button class="pill ${k.hair === i ? 'on' : ''}" data-action="hair" data-val="${i}" aria-pressed="${k.hair === i}">${h}</button>`).join('')}</div>
+      <div class="label">Hair color</div>
+      <div class="grid6">${HAIRC.map((h, i) => sw('', h.c, k.hairColor === i, 44, 'hairColor', i, h.n + ' hair')).join('')}</div>`;
+  if (step === 3) body = `<div class="q">Anything else on your face?</div>
+      <div class="grid2">
+        <button class="toggle ${k.glasses ? 'on' : ''}" data-action="glasses" aria-pressed="${k.glasses}"><b>Glasses</b><span>${k.glasses ? 'On' : 'Off'}</span></button>
+        <button class="toggle ${k.freckles ? 'on' : ''}" data-action="freckles" aria-pressed="${k.freckles}"><b>Freckles</b><span>${k.freckles ? 'On' : 'Off'}</span></button>
+      </div>`;
+  if (step === 4) body = `<div class="q">What's your favorite color?</div><div class="grid4">${FAV.map((f, i) => sw('', f.c, k.fav === i, 56, 'fav', i, f.n)).join('')}</div>`;
+  const canNext = step !== 0 || k.name.trim().length > 0;
+  const canBack = step > 0 || store.kids.length > 0;
+  return `<div style="display:flex;flex-direction:column;gap:8px">
+      <h1>${ui.editing ? 'Change your buddy' : 'Make your buddy!'}</h1>
+      <div class="sub">Step ${step + 1} of 5 · ${STEP_TITLES[step]}</div>
+      <div class="progress">${STEP_TITLES.map((_, i) => `<div class="${i <= step ? 'on' : ''}"></div>`).join('')}</div>
+    </div>
+    ${preview}
+    <section class="card panel">${body}</section>
+    <div class="nav">
+      <button class="btn" data-action="back" ${canBack ? '' : 'disabled'}>${step === 0 && store.kids.length ? 'Cancel' : 'Back'}</button>
+      <button class="btn primary" data-action="next" ${canNext ? '' : 'disabled'}>${step === 4 ? 'Done!' : 'Next'}</button>
+    </div>`;
+}
+function confetti() {
+  return `<svg width="100%" height="100%" viewBox="0 0 358 250" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;inset:0">
+    <rect x="40" y="30" width="10" height="16" rx="3" fill="#FFC94A" transform="rotate(20 45 38)"/><rect x="300" y="44" width="10" height="16" rx="3" fill="#2BB3A3" transform="rotate(-25 305 52)"/>
+    <circle cx="70" cy="120" r="6" fill="#F25C9A"/><circle cx="290" cy="140" r="6" fill="#3E6FD8"/>
+    <rect x="60" y="190" width="10" height="16" rx="3" fill="#8E7CF0" transform="rotate(-15 65 198)"/><rect x="285" y="200" width="10" height="16" rx="3" fill="#FF8A5B" transform="rotate(30 290 208)"/>
+    <circle cx="320" cy="96" r="5" fill="#FFC94A"/><circle cx="36" cy="78" r="5" fill="#5BC26A"/></svg>`;
+}
+
+function parentHTML() {
+  const dateLabel = new Date(W.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const kids = store.kids.map(k => {
+    return `<div class="card">
+      <div class="kidrow"><span class="dot" style="background:${FAV[k.fav].c}"></span><span class="name">${esc(k.name)}</span>
+        <button class="small-btn" data-action="edit" data-id="${k.id}">Edit buddy</button>
+        <button class="small-btn danger" data-action="remove" data-id="${k.id}">${ui.confirmRemove === k.id ? 'Tap to confirm' : 'Remove'}</button></div>
+      <div class="label">Never suggest (tap to hide):</div>
+      ${SLOTS.map(s => `<div class="label" style="font-weight:600;color:#1F2A44">${s.label}</div><div class="hidechips">${s.list.filter(o => !/^no/.test(o.id)).map(o => {
+        const off = k.hidden.indexOf(o.id) !== -1;
+        return `<button class="hchip ${off ? 'off' : ''}" data-action="hide" data-id="${k.id}" data-item="${o.id}" aria-pressed="${off}">${esc(o.name)}</button>`;
+      }).join('')}</div>`).join('')}
+    </div>`;
+  }).join('');
+  return `<div style="display:flex;align-items:center;justify-content:space-between">
+      <h1>For grown-ups</h1><button class="small-btn" data-action="home">Done</button></div>
+    <div class="grown">
+      <div class="card">
+        <h2>${esc(LOCATION.name)}</h2>
+        <dl class="facts">
+          <dt>Now</dt><dd>${W.now}°F, wind ${W.wind} mph</dd>
+          <dt>Today</dt><dd>High ${W.hi}° / Low ${W.lo}°, ${W.rainChance}% rain</dd>
+          <dt>Yesterday</dt><dd>High ${W.yHi}° / Low ${W.yLo}°</dd>
+          <dt>School hours</dt><dd>${W.tCold}° to ${W.tWarm}° (${fmtHour(SCHOOL_START)}–${fmtHour(SCHOOL_END)})</dd>
+        </dl>
+        <div class="hours">${W.hours.map(h => `<div class="hour">${fmtHour(h.h)}<b>${h.t}°</b></div>`).join('')}</div>
+        ${SOURCE.kind === 'live' ? `<div class="note" style="background:#E1F5EA">Live from Open-Meteo, updated ${SOURCE.at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.</div>` : ''}
+        ${SOURCE.kind === 'fallback' ? `<div class="note">Couldn't reach Open-Meteo (${esc(SOURCE.error)}), so this is sample data for ${dateLabel} from your screenshot.</div>` : ''}
+        ${SOURCE.kind === 'sample' ? `<div class="note">Sample data for ${dateLabel}, based on your weather app screenshot.</div>` : ''}
+        <div class="label">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</div>
+      </div>
+      <h2>Kids</h2>
+      ${kids}
+      <button class="btn" data-action="add">Add a kid</button>
+      <p class="label center" style="margin:4px 0 0">Hidden items are skipped unless nothing else is weather-ready.</p>
+    </div>`;
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+app.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  const a = el.dataset.action, d = ui.draft;
+  const num = () => Number(el.dataset.val);
+  switch (a) {
+    case 'cycle': {
+      const kid = activeKid(), slot = SLOTS.find(s => s.key === el.dataset.slot);
+      const o = outfitFor(kid, W), opts = o[slot.key + 'Opts'];
+      if (opts.length < 2) return;
+      const next = opts[(opts.indexOf(o[slot.key]) + 1) % opts.length];
+      kid.picks[slot.key] = next.id; save(); break;
+    }
+    case 'kid': store.active = el.dataset.id; save(); break;
+    case 'parent': ui.screen = 'parent'; ui.confirmRemove = null; break;
+    case 'home': ui.screen = store.kids.length ? 'main' : 'builder'; break;
+    case 'skin': d.skin = num(); break;
+    case 'hair': d.hair = num(); break;
+    case 'hairColor': d.hairColor = num(); break;
+    case 'fav': d.fav = num(); break;
+    case 'glasses': d.glasses = !d.glasses; break;
+    case 'freckles': d.freckles = !d.freckles; break;
+    case 'next':
+      if (ui.step === 0 && !d.name.trim()) return;
+      d.name = d.name.trim(); ui.step = Math.min(5, ui.step + 1); break;
+    case 'back':
+      if (ui.step === 0) { ui.draft = null; ui.screen = ui.editing ? 'parent' : 'main'; ui.editing = false; }
+      else ui.step -= 1;
+      break;
+    case 'restart': ui.step = 1; break;
+    case 'finish': {
+      const i = store.kids.findIndex(k => k.id === d.id);
+      if (i === -1) store.kids.push(d); else store.kids[i] = d;
+      store.active = d.id; save();
+      ui.draft = null; ui.editing = false; ui.step = 0; ui.screen = 'main'; break;
+    }
+    case 'add': ui.draft = newKid(); ui.editing = false; ui.step = 0; ui.screen = 'builder'; break;
+    case 'edit': {
+      const k = store.kids.find(x => x.id === el.dataset.id);
+      ui.draft = JSON.parse(JSON.stringify(k)); ui.editing = true; ui.step = 1; ui.screen = 'builder'; break;
+    }
+    case 'remove': {
+      const id = el.dataset.id;
+      if (ui.confirmRemove !== id) { ui.confirmRemove = id; break; }
+      store.kids = store.kids.filter(k => k.id !== id);
+      if (store.active === id) store.active = store.kids.length ? store.kids[0].id : null;
+      ui.confirmRemove = null; save();
+      if (!store.kids.length) { ui.draft = newKid(); ui.step = 0; ui.screen = 'builder'; }
+      break;
+    }
+    case 'hide': {
+      const k = store.kids.find(x => x.id === el.dataset.id), item = el.dataset.item;
+      const i = k.hidden.indexOf(item);
+      if (i === -1) k.hidden.push(item); else k.hidden.splice(i, 1);
+      save(); break;
+    }
+    default: return;
+  }
+  render();
+});
+app.addEventListener('input', (e) => {
+  if (!e.target.classList.contains('nameinput')) return;
+  ui.draft.name = e.target.value;
+  const next = app.querySelector('[data-action="next"]');
+  if (next) next.disabled = !ui.draft.name.trim();
+});
+app.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.classList.contains('nameinput') && ui.draft.name.trim()) {
+    ui.draft.name = ui.draft.name.trim(); ui.step = 1; render();
+  }
+});
+
+render();
+getWeather(LOCATION)
+  .then(raw => { W = summarize(raw); render(); })
+  .catch(err => { app.innerHTML = '<p class="center">Couldn’t reach the weather. ' + esc(err.message) + '</p>'; });
+</script>
+</body>
+</html>
