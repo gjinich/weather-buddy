@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Weather Buddy</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#EAF6FF">
+<meta name="apple-mobile-web-app-title" content="Weather Buddy">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -95,6 +103,15 @@
   .hchip.off { background: #FDE6E6; border-color: #E9A3A3; color: #A12B2B; text-decoration: line-through; }
   .label { font-size: 13px; color: var(--quiet); }
   button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .loc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .loc-head h2 { flex: 1; min-width: 0; }
+  .locpanel { display: flex; flex-direction: column; gap: 8px; background: var(--soft); border-radius: 16px; padding: 12px; }
+  .locform { display: flex; gap: 8px; }
+  .locinput { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; border: 2px solid var(--line); padding: 0 12px; font-size: 16px; background: #fff; }
+  .locinput:focus { outline: 3px solid var(--blue); outline-offset: 1px; }
+  .locresult { min-height: 44px; border-radius: 12px; border: 2px solid var(--line); background: #fff; padding: 6px 12px; text-align: left; font-size: 15px; }
+  .locresult small { display: block; font-size: 12px; color: var(--quiet); }
+  .geo-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
 </style>
 </head>
 <body>
@@ -112,7 +129,8 @@
    ============================================================ */
 const USE_SAMPLE = false;
 let SOURCE = { kind: 'sample', at: null, error: null };
-const LOCATION = { name: 'San Francisco, CA', latitude: 37.7749, longitude: -122.4194 };
+const DEFAULT_LOCATION = { name: 'San Francisco, CA', short: 'San Francisco', latitude: 37.7749, longitude: -122.4194 };
+let LOCATION = DEFAULT_LOCATION; /* replaced by the saved location once storage loads */
 
 function hoursFor(date, temps, code, precip) {
   return temps.map((t, h) => ({ time: date + 'T' + String(h).padStart(2, '0') + ':00', t: t, code: code, p: precip }));
@@ -410,7 +428,9 @@ const DEFAULT_LOOK = { head: 'nohead', layer: LAYER.find(l => l.id === 'nolayer'
    ============================================================ */
 const STORE_KEY = 'weatherBuddy.v1';
 let store = load();
-let ui = { screen: store.kids.length ? 'main' : 'builder', step: 0, draft: store.kids.length ? null : newKid(), editing: false, confirmRemove: null };
+if (store.location && typeof store.location.latitude === 'number') LOCATION = store.location;
+let ui = { screen: store.kids.length ? 'main' : 'builder', step: 0, draft: store.kids.length ? null : newKid(), editing: false, confirmRemove: null,
+  locOpen: false, locQuery: '', locResults: [], locMsg: '', locBusy: false };
 let W = null;
 
 function newKid() {
@@ -444,7 +464,7 @@ function render() {
 function stripHTML() {
   return `<button class="strip" data-action="parent" aria-label="Grown-up details">
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6478" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>
-    <span>${esc(LOCATION.name.replace(', CA', ''))} · Now ${W.now}° · High ${W.hi}° / Low ${W.lo}°</span>
+    <span>${esc(LOCATION.short || LOCATION.name)} · Now ${W.now}° · High ${W.hi}° / Low ${W.lo}°</span>
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6478" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </button>`;
 }
@@ -586,7 +606,10 @@ function parentHTML() {
       <h1>For grown-ups</h1><button class="small-btn" data-action="home">Done</button></div>
     <div class="grown">
       <div class="card">
-        <h2>${esc(LOCATION.name)}</h2>
+        <div class="loc-head"><h2>${esc(LOCATION.name)}</h2>
+          <button class="small-btn" data-action="locToggle" aria-expanded="${ui.locOpen}">${ui.locOpen ? 'Close' : 'Change location'}</button></div>
+        ${ui.locOpen ? locPanelHTML() : ''}
+        ${ui.locBusy ? '<div class="note" style="background:#DDEBFF">Getting the weather for the new location…</div>' : ''}
         <dl class="facts">
           <dt>Now</dt><dd>${W.now}°F, wind ${W.wind} mph</dd>
           <dt>Today</dt><dd>High ${W.hi}° / Low ${W.lo}°, ${W.rainChance}% rain</dd>
@@ -595,7 +618,7 @@ function parentHTML() {
         </dl>
         <div class="hours">${W.hours.map(h => `<div class="hour">${fmtHour(h.h)}<b>${h.t}°</b></div>`).join('')}</div>
         ${SOURCE.kind === 'live' ? `<div class="note" style="background:#E1F5EA">Live from Open-Meteo, updated ${SOURCE.at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.</div>` : ''}
-        ${SOURCE.kind === 'fallback' ? `<div class="note">Couldn't reach Open-Meteo (${esc(SOURCE.error)}), so this is sample data for ${dateLabel} from your screenshot.</div>` : ''}
+        ${SOURCE.kind === 'fallback' ? `<div class="note">Couldn't reach Open-Meteo (${esc(SOURCE.error)}), so this is San Francisco sample data for ${dateLabel}, not ${esc(LOCATION.short || LOCATION.name)}.</div>` : ''}
         ${SOURCE.kind === 'sample' ? `<div class="note">Sample data for ${dateLabel}, based on your weather app screenshot.</div>` : ''}
         <div class="label">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</div>
       </div>
@@ -605,6 +628,72 @@ function parentHTML() {
       <p class="label center" style="margin:4px 0 0">Hidden items are skipped unless nothing else is weather-ready.</p>
     </div>`;
 }
+
+/* ============================================================
+   LOCATION FINDER (grown-up menu)
+   Search uses Open-Meteo's free geocoding API (city names or postal codes).
+   "Use my location" asks the browser for GPS, rounded to ~1 km.
+   The choice is saved with the kids in localStorage.
+   ============================================================ */
+function locPanelHTML() {
+  const results = ui.locResults.map((r, i) =>
+    `<button class="locresult" data-action="locPick" data-i="${i}"><b>${esc(r.short)}</b><small>${esc(r.detail)}</small></button>`).join('');
+  return `<div class="locpanel">
+    <form class="locform" data-form="locsearch" role="search">
+      <input class="locinput" name="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="City or ZIP code" aria-label="City or ZIP code" value="${esc(ui.locQuery)}">
+      <button class="small-btn" type="submit">Search</button>
+    </form>
+    <button class="small-btn geo-btn" data-action="locGeo">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3E6FD8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>
+      Use my location</button>
+    ${ui.locMsg ? `<div class="label" role="status">${esc(ui.locMsg)}</div>` : ''}
+    ${results}
+  </div>`;
+}
+
+async function searchPlaces(q) {
+  const url = 'https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=' + encodeURIComponent(q);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Search failed: ' + res.status);
+  const data = await res.json();
+  return (data.results || []).map(r => {
+    const region = r.country_code === 'US' ? (r.admin1 || r.country) : (r.country || r.admin1);
+    return {
+      name: r.name + (region ? ', ' + region : ''),
+      short: r.name,
+      detail: [r.admin2, r.admin1, r.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', '),
+      latitude: r.latitude,
+      longitude: r.longitude
+    };
+  });
+}
+
+function setLocation(loc) {
+  LOCATION = { name: loc.name, short: loc.short, latitude: loc.latitude, longitude: loc.longitude };
+  store.location = LOCATION; save();
+  ui.locOpen = false; ui.locResults = []; ui.locQuery = ''; ui.locMsg = '';
+  refreshWeather();
+}
+
+function refreshWeather() {
+  ui.locBusy = true; render();
+  getWeather(LOCATION).then(raw => { W = summarize(raw); ui.locBusy = false; render(); });
+}
+
+app.addEventListener('submit', (e) => {
+  const form = e.target.closest('[data-form="locsearch"]');
+  if (!form) return;
+  e.preventDefault();
+  const q = form.q.value.trim();
+  ui.locQuery = q;
+  if (q.length < 2) { ui.locMsg = 'Type at least 2 letters.'; ui.locResults = []; render(); return; }
+  ui.locMsg = 'Searching…'; ui.locResults = []; render();
+  searchPlaces(q).then(list => {
+    ui.locResults = list;
+    ui.locMsg = list.length ? 'Tap the right place:' : 'No places found. Try a different spelling or a ZIP code.';
+    render();
+  }).catch(err => { ui.locMsg = "Couldn't search right now (" + err.message + ').'; render(); });
+});
 
 /* ============================================================
    EVENTS
@@ -623,7 +712,7 @@ app.addEventListener('click', (e) => {
       kid.picks[slot.key] = next.id; save(); break;
     }
     case 'kid': store.active = el.dataset.id; save(); break;
-    case 'parent': ui.screen = 'parent'; ui.confirmRemove = null; break;
+    case 'parent': ui.screen = 'parent'; ui.confirmRemove = null; ui.locOpen = false; ui.locResults = []; ui.locMsg = ''; break;
     case 'home': ui.screen = store.kids.length ? 'main' : 'builder'; break;
     case 'skin': d.skin = num(); break;
     case 'hair': d.hair = num(); break;
@@ -644,6 +733,27 @@ app.addEventListener('click', (e) => {
       if (i === -1) store.kids.push(d); else store.kids[i] = d;
       store.active = d.id; save();
       ui.draft = null; ui.editing = false; ui.step = 0; ui.screen = 'main'; break;
+    }
+    case 'locToggle': ui.locOpen = !ui.locOpen; ui.locMsg = ''; ui.locResults = []; break;
+    case 'locPick': { const r = ui.locResults[Number(el.dataset.i)]; if (r) setLocation(r); return; }
+    case 'locGeo': {
+      if (!navigator.geolocation) { ui.locMsg = "This browser can't share its location."; break; }
+      ui.locMsg = 'Finding you…'; ui.locResults = [];
+      navigator.geolocation.getCurrentPosition(
+        pos => setLocation({
+          name: 'My location', short: 'My location',
+          latitude: Math.round(pos.coords.latitude * 100) / 100,
+          longitude: Math.round(pos.coords.longitude * 100) / 100
+        }),
+        err => {
+          ui.locMsg = err.code === 1
+            ? 'Location is turned off for this site. Allow it in your browser settings, or search for a city instead.'
+            : "Couldn't find your location. Try searching for a city instead.";
+          render();
+        },
+        { timeout: 15000, maximumAge: 600000 }
+      );
+      break;
     }
     case 'add': ui.draft = newKid(); ui.editing = false; ui.step = 0; ui.screen = 'builder'; break;
     case 'edit': {
